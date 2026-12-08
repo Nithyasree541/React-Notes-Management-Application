@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>React Notes Management App</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/react-router-dom@6/umd/react-router-dom.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2ff;
+            color: #333;
+            min-height: 100vh;
+        }
+        header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            text-align: center;
+            padding: 30px 15px;
+        }
+
+        header h1 {
+            margin-bottom: 10px;
+        }
+
+        nav {
+            margin-top: 20px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin: 10px;
+            font-weight: bold;
+        }
+
+        nav a:hover {
+            text-decoration: underline;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .search {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 25px;
+        }
+
+        h2 {
+            color: #5145a5;
+            margin-bottom: 15px;
+        }
+
+        .notes-grid {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(230px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .note-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+            overflow-wrap: anywhere;
+        }
+
+        .note-card h3 {
+            color: #5145a5;
+            margin-bottom: 12px;
+        }
+
+        .note-card p {
+            line-height: 1.5;
+            margin-bottom: 15px;
+            white-space: pre-wrap;
+        }
+
+        .note-card small {
+            color: gray;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: white;
+            background: #667eea;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        .edit {
+            background: #f39c12;
+        }
+
+        .delete {
+            background: #e74c3c;
+        }
+
+        .form-box {
+            max-width: 550px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+        }
+
+        .form-box input,
+        .form-box textarea {
+            width: 100%;
+            padding: 13px;
+            margin: 12px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+            font-family: Arial, sans-serif;
+        }
+
+        .form-box textarea {
+            resize: vertical;
+        }
+
+        .cancel {
+            background: gray;
+            margin-left: 10px;
+        }
+
+        .empty {
+            color: gray;
+            margin-top: 20px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: gray;
+        }
+
+        @media(max-width: 600px) {
+            header h1 {
+                font-size: 23px;
+            }
+
+            .container {
+                padding: 15px;
+            }
+
+            .notes-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+
+        const {
+            useState,
+            useEffect
+        } = React;
+
+        const {
+            BrowserRouter,
+            Routes,
+            Route,
+            Link,
+            useNavigate
+        } = ReactRouterDOM;
+        function NoteCard({ note, onEdit, onDelete }) {
+
+            return (
+                <div className="note-card">
+
+                    <h3>{note.title}</h3>
+
+                    <p>{note.content}</p>
+
+                    <small>Created: {note.date}</small>
+
+                    <div className="actions">
+
+                        <button
+                            className="edit"
+                            onClick={() => onEdit(note)}
+                        >
+                            Edit
+                        </button>
+
+                        <button
+                            className="delete"
+                            onClick={() => onDelete(note.id)}
+                        >
+                            Delete
+                        </button>
+
+                    </div>
+
+                </div>
+            );
+        }
+        function Home({ notes, onEdit, onDelete }) {
+
+            return (
+                <div>
+
+                    <h2>Welcome to My Notes</h2>
+
+                    <p>Manage your daily notes easily!</p>
+
+                    <div className="notes-grid">
+
+                        {notes.length === 0 ? (
+
+                            <p className="empty">
+                                No notes found. Create your first note!
+                            </p>
+
+                        ) : (
+
+                            notes.map(note => (
+
+                                <NoteCard
+                                    key={note.id}
+                                    note={note}
+                                    onEdit={onEdit}
+                                    onDelete={onDelete}
+                                />
+
+                            ))
+
+                        )}
+
+                    </div>
+
+                </div>
+            );
+        }
+        function AddNote({
+            onSave,
+            editingNote,
+            onCancel
+        }) {
+
+            const [title, setTitle] = useState("");
+            const [content, setContent] = useState("");
+
+            useEffect(() => {
+
+                setTitle(editingNote ? editingNote.title : "");
+                setContent(editingNote ? editingNote.content : "");
+
+            }, [editingNote]);
+
+            function handleSubmit(e) {
+
+                e.preventDefault();
+
+                if (!title.trim() || !content.trim()) {
+
+                    alert("Please fill in all fields!");
+                    return;
+
+                }
+
+                onSave({
+
+                    id: editingNote
+                        ? editingNote.id
+                        : Date.now(),
+
+                    title: title.trim(),
+
+                    content: content.trim(),
+
+                    date: editingNote
+                        ? editingNote.date
+                        : new Date().toLocaleDateString()
+
+                });
+
+                setTitle("");
+                setContent("");
+
+            }
+
+            return (
+
+                <div className="form-box">
+
+                    <h2>
+                        {editingNote ? "Edit Note" : "Create New Note"}
+                    </h2>
+
+                    <form onSubmit={handleSubmit}>
+
+                        <input
+                            type="text"
+                            placeholder="Enter note title"
+                            value={title}
+                            onChange={e => setTitle(e.target.value)}
+                            maxLength="60"
+                        />
+
+                        <textarea
+                            placeholder="Write your note here..."
+                            value={content}
+                            onChange={e => setContent(e.target.value)}
+                            rows="6"
+                        />
+
+                        <button type="submit">
+
+                            {editingNote
+                                ? "Update Note"
+                                : "Save Note"}
+
+                        </button>
+
+                        {editingNote && (
+
+                            <button
+                                type="button"
+                                className="cancel"
+                                onClick={onCancel}
+                            >
+                                Cancel
+                            </button>
+
+                        )}
+
+                    </form>
+
+                </div>
+
+            );
+        }
+        function App() {
+
+            const [notes, setNotes] = useState(() => {
+
+                try {
+
+                    return JSON.parse(
+                        localStorage.getItem("myNotes")
+                    ) || [];
+
+                } catch {
+
+                    return [];
+
+                }
+
+            });
+
+            const [search, setSearch] = useState("");
+
+            const [editingNote, setEditingNote] =
+                useState(null);
+
+            const navigate = useNavigate();
+
+            useEffect(() => {
+
+                localStorage.setItem(
+                    "myNotes",
+                    JSON.stringify(notes)
+                );
+
+            }, [notes]);
+
+            function saveNote(note) {
+
+                if (editingNote) {
+
+                    setNotes(previous =>
+
+                        previous.map(item =>
+
+                            item.id === note.id
+                                ? note
+                                : item
+
+                        )
+
+                    );
+
+                    setEditingNote(null);
+
+                } else {
+
+                    setNotes(previous => [
+                        note,
+                        ...previous
+                    ]);
+
+                }
+
+                navigate("/");
+
+            }
+
+
+            function deleteNote(id) {
+
+                if (
+                    window.confirm(
+                        "Are you sure you want to delete this note?"
+                    )
+                ) {
+
+                    setNotes(previous =>
+
+                        previous.filter(
+                            note => note.id !== id
+                        )
+
+                    );
+
+                }
+
+            }
+            function editNote(note) {
+
+                setEditingNote(note);
+
+                navigate("/add");
+
+            }
+
+            function cancelEdit() {
+
+                setEditingNote(null);
+
+                navigate("/");
+
+            }
+
+            const filteredNotes = notes.filter(note =>
+
+                note.title
+                    .toLowerCase()
+                    .includes(search.toLowerCase()) ||
+
+                note.content
+                    .toLowerCase()
+                    .includes(search.toLowerCase())
+
+            );
+
+            return (
+
+                <div>
+
+                    <header>
+
+                        <h1> My Notes App</h1>
+
+                        <p>
+                            Your ideas, organized in one place!
+                        </p>
+
+                        <nav>
+
+                            <Link to="/">Home</Link>
+
+                            <Link
+                                to="/add"
+                                onClick={() => setEditingNote(null)}
+                            >
+                                Add Notes
+                            </Link>
+
+                        </nav>
+
+                    </header>
+
+                    <main className="container">
+
+                        <input
+                            className="search"
+                            type="text"
+                            placeholder=" Search your notes..."
+                            value={search}
+                            onChange={e => setSearch(e.target.value)}
+                        />
+
+                        <Routes>
+
+                            <Route
+                                path="/"
+                                element={
+
+                                    <Home
+                                        notes={filteredNotes}
+                                        onEdit={editNote}
+                                        onDelete={deleteNote}
+                                    />
+
+                                }
+                            />
+
+                            <Route
+                                path="/add"
+                                element={
+
+                                    <AddNote
+                                        onSave={saveNote}
+                                        editingNote={editingNote}
+                                        onCancel={cancelEdit}
+                                    />
+
+                                }
+                            />
+
+                        </Routes>
+
+                    </main>
+
+                    <footer>
+
+                        <p>
+                            © 2026 My Notes App |
+                            Built with React.js
+                        </p>
+
+                    </footer>
+
+                </div>
+
+            );
+
+        }
+        ReactDOM.createRoot(
+            document.getElementById("root")
+        ).render(
+
+            <React.StrictMode>
+
+                <BrowserRouter>
+
+                    <App />
+
+                </BrowserRouter>
+
+            </React.StrictMode>
+
+        );
+
+    </script>
+
+</body>
+</html>
